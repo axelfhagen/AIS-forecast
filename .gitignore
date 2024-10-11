@@ -1,0 +1,5 @@
+.ipynb_checkpoints/
+autogluon-daily-lat/
+autogluon-daily-lon/
+AutogluonModels/
+*.csv
