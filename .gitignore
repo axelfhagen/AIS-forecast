@@ -3,3 +3,11 @@ autogluon-daily-lat/
 autogluon-daily-lon/
 AutogluonModels/
 *.csv
+# OS / editor
+.DS_Store
+__pycache__/
+*.pyc
+
+# data and model files written by the notebooks
+data/
+lgbm_model_output_*.txt

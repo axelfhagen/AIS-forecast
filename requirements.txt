@@ -1,0 +1,19 @@
+# main notebook (USE THIS.ipynb, ran on Python 3.12)
+pandas
+numpy
+scipy
+scikit-learn
+lightgbm
+shap
+matplotlib
+seaborn
+plotly
+tqdm
+ipywidgets
+
+# only needed for some of the older notebooks
+autogluon.tabular
+geopy
+folium
+h3
+statsmodels
