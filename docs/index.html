@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIS ship forecasting</title>
+<meta name="description" content="Group Kaggle project at NTNU: predicting where 216 cargo ships will be up to five days ahead from AIS data, with a map of real tracks and our worst forecasts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;600&family=Alegreya+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+  <nav class="top">
+    <a href="https://axelf.no">Axel Hagen</a>
+    <a href="https://github.com/axelfhagen/AIS-forecast">Code on GitHub</a>
+  </nav>
+
+  <header>
+    <p class="kicker">NTNU · TDT4173 · 2024</p>
+    <h1>AIS ship forecasting</h1>
+    <p class="lede">Where will a cargo ship be in five days? We had four months of AIS positions for 689 ships and had to predict where 216 of them would be next.</p>
+  </header>
+
+  <section class="panel" aria-label="Map of ship tracks and forecasts">
+    <div class="controls" role="group" aria-label="Map view">
+      <button type="button" data-view="tracks" aria-pressed="true">Ship tracks</button>
+      <button type="button" data-view="worst" aria-pressed="false">Worst forecast</button>
+      <button type="button" data-view="ten" aria-pressed="false">Ten worst</button>
+      <label id="vessel-wrap" hidden>Ship
+        <select id="vessel"></select>
+      </label>
+    </div>
+
+    <div id="map" class="map" role="region" aria-label="Map"></div>
+
+    <p class="key" id="key"></p>
+    <p class="readout map-note" id="readout"></p>
+  </section>
+  <p class="map-caption">Positions come from plot outputs saved in the project notebooks, thinned for the web. Lines are dashed where a ship sent no position for more than a day.</p>
+
+  <div class="stats">
+    <div class="stat"><b>1.52M</b><span>AIS messages, 1 January to 7 May 2024</span></div>
+    <div class="stat"><b>689</b><span>ships in the training set</span></div>
+    <div class="stat"><b>216</b><span>ships to forecast</span></div>
+    <div class="stat"><b>5 days</b><span>forecast horizon</span></div>
+  </div>
+
+  <section class="prose">
+    <h2>The task</h2>
+    <p>This was the group project in TDT4173 Modern Machine Learning in Practice at NTNU, autumn 2024, run as a Kaggle competition. The training set holds AIS messages from 1 January to 7 May 2024. The test set lists 216 ships and a set of timestamps over the following five days, and for each one we had to give a latitude and longitude.</p>
+    <p>The score is the geodesic distance in kilometres between the forecast and the true position, weighted by how far ahead the forecast is: 0.3 for the first day, then 0.25, 0.2, 0.15 and 0.1. A miss on day one costs three times as much as the same miss on day five. Half the test set counted for the public leaderboard and half for the private one.</p>
+
+    <h2>The data</h2>
+    <p>AIS is the radio system ships use to broadcast where they are. Each message has a timestamp, position, speed and course over ground, heading, rate of turn, navigational status, a free-text ETA and a port ID. The task description says the data was sampled every 20 minutes, but the timestamps for each ship are irregular. The ships are car and truck carriers.</p>
+    <p>Three optional files came with it:</p>
+    <ul>
+      <li><b>Vessels:</b> 711 ships with capacity in cars, tonnage, size, engine power and year built. Many columns are mostly empty.</li>
+      <li><b>Ports:</b> 1,329 ports with coordinates and country.</li>
+      <li><b>Schedules:</b> 136,250 planned port calls with arrival and sailing dates, from five shipping lines and covering 251 of the ships.</li>
+    </ul>
+    <p>The raw data has codes for missing values: a course of 360 and a heading of 511 mean "not available". The port ID is set by the crew and is sometimes wrong. The largest problem is gaps. Ships far out at sea go out of range of the receiving stations, so a track can stop for days. One ship's last message before our validation window was off South Korea on 1 April. Its next message put it off central Chile, about 18,300 km away.</p>
+
+    <h2>Our approach</h2>
+    <p>The final pipeline is in <code>USE THIS.ipynb</code>. It cleans the data, builds features, trains a LightGBM model and compares it with a baseline that predicts the last known position.</p>
+
+    <h3>Cleaning</h3>
+    <ul>
+      <li>Dropped three ships that moved less than 4 km in total over the whole period.</li>
+      <li>Turned the 360 and 511 codes for course and heading into missing values and filled them by linear interpolation.</li>
+      <li>Removed port IDs that were far from the ship's position, then filled every missing port with the nearest port in the port list.</li>
+    </ul>
+
+    <h3>Features</h3>
+    <ul>
+      <li>A moored flag from the navigational status and speed.</li>
+      <li>Minute, hour, day of month and month.</li>
+      <li>The previous position, speed, course, heading and rate of turn, and the hours since the previous message.</li>
+      <li>The position as Cartesian x, y and z, and the sine of the longitude.</li>
+      <li>Each ship's mean, minimum and maximum latitude and longitude.</li>
+      <li>The port the ship is probably heading to. Where the schedules cover the ship, we used its next scheduled port. Otherwise we guessed from the ports it had been moored at before, on the idea that many ships run the same loop. A side experiment flagged 621 ships as having repeating patterns in their positions.</li>
+    </ul>
+
+    <h3>Validation and model</h3>
+    <p>To mirror the Kaggle setup, we held out the last five days of every ship. Half of those ships became a validation set and the other half an internal test set. Features for the held-out rows were built only from what came before, the same way as for the real test set.</p>
+    <p>The model is a LightGBM regressor with one output for latitude and one for longitude. The settings came from an earlier cross-validation search: 500 trees of depth 2, learning rate 0.3. For the Kaggle submission it was retrained on all the data.</p>
+
+    <h2>What we tried first</h2>
+    <p>The older notebooks in <code>Historic/</code>, <code>Submissions/</code> and <code>Testing/</code> show the path to the final pipeline. Our first models used the previous positions and a dead-reckoning estimate, which projects the last speed, course and rate of turn forward in time. These scores are the plain mean distance on our own validation split, not the weighted Kaggle score:</p>
+  </section>
+
+  <div class="prose table-wrap">
+    <table>
+      <thead><tr><th>Model</th><th>Mean error</th><th>Notebook</th></tr></thead>
+      <tbody>
+        <tr><td>Linear regression</td><td>1,766 km</td><td><code>Submissions/beat3.ipynb</code></td></tr>
+        <tr><td>k-nearest neighbours (k = 3)</td><td>1,160 km</td><td><code>Historic/main KNN.ipynb</code></td></tr>
+        <tr><td>Random forest</td><td>1,047 km</td><td><code>Submissions/beat3.ipynb</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <section class="prose">
+    <p>The earlier Kaggle submissions used random forests. Other things we tried and dropped:</p>
+    <ul>
+      <li>AutoGluon to screen features and model types, with expanding-window cross-validation.</li>
+      <li>One model per ship, and a split model with a random forest for ships with short gaps and k-nearest neighbours for ships with long ones.</li>
+      <li>Polar coordinates instead of latitude and longitude.</li>
+      <li>Shipping-lane matching: use a nearest-neighbour search to find a similar ship and look at where it went next.</li>
+      <li>Seasonality: autocorrelation and Fourier analysis per ship, and clustering of ships with DBSCAN.</li>
+    </ul>
+    <p>A pattern showed up early. The models struggled most when there was a long gap between the last known position and the time to forecast.</p>
+
+    <h2>Result</h2>
+    <p>The notebook does not print the final scores, but its comparison chart shows them. On both the validation and the internal test ships, LightGBM ends up level with the last-known-position baseline and slightly behind it, at roughly 1,300 to 1,400 km mean distance.</p>
+  </section>
+
+  <figure class="fig-narrow">
+    <img src="img/model-comparison.png" width="990" height="590" loading="lazy" alt="Bar chart of mean distance error for the baseline and LightGBM on the validation and test ships. LightGBM is slightly higher in both.">
+    <figcaption>Mean distance error from <code>USE THIS.ipynb</code>. Lower is better.</figcaption>
+  </figure>
+
+  <section class="prose">
+    <p>The map at the top shows where the error comes from. All ten of the worst forecasts are more than 10,000 km off, with the forecast and the true position on opposite sides of an ocean. The worst is the ship that went quiet off South Korea and turned up off Chile. The model placed it close to where it was last seen.</p>
+    <p>The SHAP plots for that ship show what the model relies on. They also show that the saved run used nine features: x, y, z, the previous latitude and longitude, hours since the previous message, minute, hour and day of month. The next-port features were not among them. Latitude comes almost entirely from z, and longitude mostly from y, the previous longitude and x. The x, y and z features were computed from each row's own position, which is the value being predicted. In training they give the answer away. For the held-out rows they hold the last known position, which would explain why the forecasts end up close to the baseline. Computing them from the previous position is the first thing we would fix.</p>
+  </section>
+
+  <div class="grid-2 figs">
+    <figure>
+      <img src="img/shap-latitude.png" width="992" height="555" loading="lazy" alt="SHAP waterfall plot for the latitude model. The z feature contributes almost all of the prediction.">
+      <figcaption>SHAP contributions to the latitude forecast for one row of the worst ship.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/shap-longitude.png" width="1040" height="555" loading="lazy" alt="SHAP waterfall plot for the longitude model. y, previous longitude and x contribute most.">
+      <figcaption>The same for longitude.</figcaption>
+    </figure>
+  </div>
+
+  <section class="prose">
+    <h2>Code</h2>
+    <p>Python with pandas, scikit-learn, LightGBM, SHAP and Plotly. The competition data is not in the repository. Put <code>ais_train.csv</code>, <code>ais_test.csv</code>, <code>ports.csv</code> and <code>schedules_to_may_2024.csv</code> in a <code>data/</code> folder next to the notebook, then:</p>
+<pre><code>pip install -r requirements.txt
+jupyter notebook "USE THIS.ipynb"</code></pre>
+    <p>The map on this page uses Leaflet with Esri gray canvas tiles. Its coordinates were pulled from the Plotly figures stored in the notebooks.</p>
+  </section>
+
+  <footer>
+    Axel Hagen · <a href="https://github.com/axelfhagen/AIS-forecast">AIS-forecast on GitHub</a> · <a href="https://axelf.no">axelf.no</a>
+  </footer>
+
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

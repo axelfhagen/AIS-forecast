@@ -1,0 +1,177 @@
+/* Shared look for axelfhagen project pages. Matches axelf.no tokens. */
+:root {
+  --sans: 'Alegreya Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --serif: 'Alegreya', Georgia, 'Times New Roman', serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-s: 0.9375rem;
+  --text-m: 1.1875rem;
+  --text-l: 1.5rem;
+  --text-xl: clamp(2rem, 1.6rem + 1.6vw, 2.75rem);
+
+  --gutter: clamp(1rem, 5vw, 3rem);
+  --narrow: 38rem;
+  --wide: 56rem;
+  --radius: 2px;
+  --dur: 150ms;
+
+  --bg: #fbfaf6;
+  --text: #1b1d1a;
+  --muted: #6e716a;
+  --line: #e3e2da;
+  --tint: #efeee7;
+  --accent: #1d7a3e;
+  --accent-soft: #dcebdc;
+  --warn: #b4532a;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111411;
+    --text: #e6e8e2;
+    --muted: #959a91;
+    --line: #262b26;
+    --tint: #1a1e1a;
+    --accent: #74c98c;
+    --accent-soft: #1f3324;
+    --warn: #e0895f;
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+
+html { background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--sans);
+  font-size: var(--text-m);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  padding: 0 var(--gutter);
+}
+
+img, svg, canvas, video { display: block; max-width: 100%; }
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.18em;
+}
+a:hover { color: var(--accent); }
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; }
+h1 { font-size: var(--text-xl); }
+h2 { font-size: var(--text-l); margin-top: 3rem; }
+h3 { font-size: var(--text-m); margin-top: 1.75rem; }
+p, ul, ol { margin-top: 1rem; text-wrap: pretty; }
+ul, ol { padding-left: 1.25rem; }
+li + li { margin-top: 0.35rem; }
+code { font-family: var(--mono); font-size: 0.85em; background: var(--tint); padding: 0.1em 0.3em; border-radius: var(--radius); }
+::selection { background: var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Layout */
+.page { max-width: var(--wide); margin: 0 auto; padding: 2.5rem 0 4rem; }
+.prose { max-width: var(--narrow); }
+
+.top {
+  display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  font-size: var(--text-s); color: var(--muted);
+  padding-bottom: 2.5rem;
+}
+.top a { color: var(--muted); }
+.top a:hover { color: var(--accent); }
+
+.kicker { font-size: var(--text-s); color: var(--muted); letter-spacing: 0.02em; }
+.lede { font-size: var(--text-l); line-height: 1.35; margin-top: 0.75rem; max-width: var(--narrow); font-family: var(--serif); }
+
+.links { display: flex; gap: 1.25rem; flex-wrap: wrap; margin-top: 1.25rem; font-size: var(--text-s); }
+
+/* Figures */
+figure { margin: 2rem 0 0; }
+figure img { width: 100%; height: auto; border-radius: var(--radius); background: #fff; }
+figcaption { font-size: var(--text-s); color: var(--muted); margin-top: 0.5rem; max-width: var(--narrow); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.5rem; }
+.grid-2 figure { margin-top: 0; }
+
+/* Numbers */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem 2rem; margin-top: 2rem; }
+.stat b { display: block; font-family: var(--serif); font-size: var(--text-xl); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat span { display: block; margin-top: 0.4rem; font-size: var(--text-s); line-height: 1.35; color: var(--muted); }
+
+/* Tables */
+table { border-collapse: collapse; margin-top: 1.25rem; font-size: var(--text-s); font-variant-numeric: tabular-nums; width: 100%; }
+th, td { text-align: left; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+
+/* Interactive panels */
+.panel { margin-top: 2rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 1.5rem 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; font-size: var(--text-s); }
+.controls label { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+.controls output { color: var(--text); font-variant-numeric: tabular-nums; min-width: 3.5em; }
+input[type="range"] { accent-color: var(--accent); }
+
+button, .btn {
+  font: inherit; font-size: var(--text-s); cursor: pointer;
+  color: var(--text); background: transparent;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 0.35rem 0.8rem;
+  transition: border-color var(--dur), color var(--dur);
+}
+button:hover { border-color: var(--accent); color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+button.primary:hover { opacity: 0.9; color: var(--bg); }
+button:disabled { opacity: 0.4; cursor: default; }
+
+.readout { font-variant-numeric: tabular-nums; }
+
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: var(--text-s); color: var(--muted); }
+footer a { color: var(--muted); }
+
+/* Page: AIS ship forecasting */
+[hidden] { display: none !important; }
+.controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.controls select {
+  font: inherit; font-size: var(--text-s); color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 0.3rem 0.5rem; max-width: 15rem;
+}
+.map { margin-top: 1.25rem; height: 30rem; background: var(--tint); border-radius: var(--radius); }
+@media (max-width: 40rem) { .map { height: 22rem; } }
+.map-note { margin-top: 0.5rem; font-size: var(--text-s); min-height: 1.55em; }
+.map-caption { font-size: var(--text-s); color: var(--muted); margin-top: 0.5rem; max-width: var(--narrow); }
+.key { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-top: 0.75rem; font-size: var(--text-s); color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.key i { display: inline-block; width: 1.25rem; height: 0; border-top: 2px solid; }
+.key .k-hist { border-color: var(--text); opacity: 0.6; }
+.key .k-sel { border-color: var(--accent); border-top-width: 3px; }
+.key .k-gap { border-top-style: dotted; border-color: var(--text); opacity: 0.6; }
+.key .k-actual { border-color: var(--accent); border-top-width: 3px; }
+.key .k-err { border-top-style: dashed; border-color: var(--warn); }
+.key .k-pred, .key .k-last { width: 0.7rem; height: 0.7rem; border: 2px solid; border-radius: 50%; }
+.key .k-pred { border-color: var(--warn); background: var(--warn); }
+.key .k-last { border-color: var(--text); background: var(--bg); }
+.table-wrap td code { overflow-wrap: anywhere; }
+pre { margin-top: 1rem; padding: 0.75rem 1rem; background: var(--tint); border-radius: var(--radius); overflow-x: auto; font-size: var(--text-s); line-height: 1.5; }
+pre code { background: none; padding: 0; }
+.grid-2.figs { margin-top: 2rem; }
+
+/* Leaflet in the page palette */
+.leaflet-container { font-family: var(--sans); background: var(--tint); }
+.leaflet-bar a, .leaflet-bar a:hover { background: var(--bg); color: var(--text); border-bottom-color: var(--line); }
+.leaflet-bar { border: 1px solid var(--line) !important; box-shadow: none !important; }
+.leaflet-control-attribution { font-size: 0.6875rem; }
+.leaflet-container .leaflet-control-attribution { background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--muted); }
+.leaflet-control-attribution a { color: var(--muted); }
+.leaflet-tooltip {
+  font-family: var(--sans); font-size: var(--text-s); color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; padding: 0.2rem 0.5rem;
+}
+.leaflet-tooltip-top::before, .leaflet-tooltip-bottom::before, .leaflet-tooltip-left::before, .leaflet-tooltip-right::before { display: none; }
+.fig-narrow { max-width: var(--narrow); }
